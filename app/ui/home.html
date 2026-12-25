@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Habit Trainer</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { overflow-y: scroll; }
+  main { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 16px; margin: 0; }
+  .box { background: #fff; border: 1px solid #d3d9de; border-radius: 8px; padding: 16px 18px; min-width: 0; }
+  .quiet { color: var(--quiet); font-size: 13px; margin: 0; }
+  .row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+  #habits { grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); }
+  .habit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .habit .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .next { font-size: 26px; font-weight: 650; line-height: 1.15; }
+  .next.now::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #c8501f; margin-right: 9px; vertical-align: 2px; }
+  .meter { height: 6px; border-radius: 3px; background: #e4e8eb; overflow: hidden; } .meter i { display: block; height: 100%; background: #2f8f57; }
+  .cal { max-width: 440px; display: grid; grid-auto-flow: column; grid-template-rows: 14px repeat(7, 1fr); grid-template-columns: 30px repeat(12, minmax(0, 1fr)); gap: 3px; font-size: 11px; color: var(--quiet); }
+  .cal i { aspect-ratio: 1.35; border-radius: 3px; background: #e8ecef; }
+  .cal i.none { background: none; } .cal i.today { outline: 2px solid #1b1f24; outline-offset: -1px; }
+  .cal span { align-self: center; white-space: nowrap; line-height: 1; }
+  .l1 { background: #bfdfca !important; } .l2 { background: #7dbd94 !important; } .l3 { background: #2f8f57 !important; } .l4 { background: #1a5934 !important; }
+  .key { display: flex; gap: 5px 14px; flex-wrap: wrap; font-size: 12px; color: var(--quiet); align-items: center; }
+  .key b { font-weight: 400; display: inline-flex; gap: 5px; align-items: center; } .key i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  table { border-collapse: collapse; width: 100%; } th { font-weight: 400; font-size: 12px; color: var(--quiet); text-align: right; padding: 4px 10px; }
+  td { padding: 8px 10px; border-top: 1px solid #e4e8eb; text-align: right; font-variant-numeric: tabular-nums; } th:first-child, td:first-child { text-align: left; padding-left: 0; } td.b { width: 28%; } td:first-child { min-width: 8.5em; }
+  .stages { display: flex; gap: 2px; height: 14px; } .stages i { border-radius: 2px; min-width: 2px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+  .chart { position: relative; height: 170px; margin: 16px 0 22px 34px; }
+  .chart .grid { position: absolute; left: 0; right: 0; border-top: 1px solid #e4e8eb; } .chart .grid span { position: absolute; right: calc(100% + 6px); top: -7px; font-size: 11px; color: var(--quiet); }
+  .cols { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+  .col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; position: relative; }
+  .col i { width: min(24px, calc(100% - 2px)); } .col i:first-of-type { border-radius: 4px 4px 0 0; } .col:hover i { filter: brightness(1.12); }
+  .col em { position: absolute; top: calc(100% + 5px); font: 11px "Segoe UI"; color: var(--quiet); white-space: nowrap; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .small .chart { height: 100px; }
+  .tablebox { max-height: 230px; overflow: auto; margin-top: 8px; font-size: 13px; } .tablebox td { padding: 3px 10px; }
+  .link { border: 0; background: none; padding: 2px 4px; font-size: 13px; color: var(--quiet); text-decoration: underline; }
+  #tip { position: fixed; background: #1b1f24; color: #fff; border-radius: 6px; padding: 7px 10px; font-size: 13px; pointer-events: none; z-index: 9; white-space: pre; line-height: 1.4; }
+  @media (max-width: 760px) { main { padding: 14px 14px 30px; } th, td { padding-left: 6px; padding-right: 6px; } th:nth-last-child(2), td.b { display: none; } }
+  @media (max-width: 560px) { th:nth-child(n+4):nth-child(-n+7), td:nth-child(n+4):nth-child(-n+7) { display: none; } td.b { display: table-cell; } th:nth-last-child(2) { display: table-cell; } }
+</style>
+<main>
+  <header><h1 id="date"></h1><button id="setup">Setup</button></header>
+  <div class="row" id="habits"></div>
+  <section class="box" id="deckbox" hidden><div class="head"><h2>Decks</h2><div class="key" id="stagekey"></div></div><div id="decks" class="quiet" role="status">Getting the numbers from Anki…</div></section>
+  <div class="row" id="cardcharts"></div>
+  <div id="more" style="display:grid;gap:16px"></div>
+</main>
+<div id="tip" hidden></div>
+<script src="home.js"></script>
+</html>

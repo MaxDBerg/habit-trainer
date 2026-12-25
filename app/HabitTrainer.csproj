@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- windows10 target: needed for the media controls API (pause music and video during a break) -->
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HabitTrainer</AssemblyName>
+    <RootNamespace>HabitTrainer</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>habit-trainer.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Habit Trainer</Product>
+    <Description>Habit Trainer</Description>
+    <Company>MaxDBerg</Company>
+    <Copyright>MIT License</Copyright>
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the pages live inside the exe, so one file is the whole program -->
+    <EmbeddedResource Include="ui\**" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

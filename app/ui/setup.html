@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Habit Trainer setup</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { display: flex; flex-direction: column; }
+  main { flex: 1; overflow: auto; padding: 24px; }
+  form { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; line-height: 1.45; }
+  .quiet { color: var(--quiet); font-size: 14px; }
+  section { border-top: 1px solid var(--line); padding: 20px 0; margin-top: 20px; }
+  label.line { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  label.pick { display: grid; grid-template-columns: 20px 1fr; gap: 2px 10px; padding: 7px 0; align-items: center; }
+  label.pick .quiet { grid-column: 2; }
+  input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; }
+  input[type=checkbox], input[type=radio] { width: 17px; height: 17px; margin: 0; accent-color: #1b1f24; flex: none; }
+  input[type=number] { width: 84px; }
+  #decks { max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; padding: 6px 12px; }
+  #decks label { display: flex; gap: 10px; align-items: center; padding: 5px 0; }
+  #decks .n { margin-left: auto; color: var(--quiet); font-size: 13px; white-space: nowrap; }
+  #chosen { margin: 14px 0 10px; }
+  #chosen div { display: grid; grid-template-columns: 1fr auto auto 44px; gap: 14px; align-items: center; padding: 5px 0; }
+  #chosen b { font-weight: 600; }
+  #chosen button { padding: 5px 10px; }
+  .habit { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; }
+  .habit textarea { font: inherit; width: 100%; min-height: 110px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .problem { background: #fff; border: 1px solid #b3392b; border-radius: 6px; padding: 12px 14px; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; padding: 4px 0; }
+  .rule { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 0; }
+  .rule b { flex-basis: 100%; font-weight: 600; }
+  .sub { padding-left: 30px; }
+  footer { border-top: 1px solid var(--line); background: #fff; padding: 12px 24px; display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+  #note { margin-right: auto; color: #b3392b; }
+</style>
+<main><form id="f" onsubmit="return false">
+  <h1>Set up Habit Trainer</h1>
+  <p class="quiet">Use one part or both: habits at set times, and short breaks with your own Anki cards.</p>
+
+  <section>
+    <h2>Habits</h2>
+    <p class="quiet">Exercises, stretching, anything you keep forgetting. You are reminded at the set times, more and more often, until it's done.</p>
+    <div id="habits"></div>
+    <button type="button" id="addholds">Add timed holds</button> <button type="button" id="addreps">Add an exercise with reps</button>
+  </section>
+
+  <section>
+    <h2>Anki cards (optional)</h2>
+    <div id="anki" role="status">Connecting to Anki…</div>
+    <div id="deckbox" hidden><p class="quiet">A deck includes its subdecks.</p><div id="decks"></div></div>
+    <div id="chosen"></div>
+    <p class="quiet" data-cards>Every break goes through these decks in this order: due cards first, then new ones. Anki's own daily limits still apply.</p>
+  </section>
+
+  <section data-cards>
+    <h2>When to study</h2>
+    <label class="pick"><input type="radio" name="trigger" value="jar">Activity jar<span class="quiet">Fills while you use the PC. A full jar means a break.</span></label>
+    <div class="sub" data-for="trigger=jar"><label class="line">Full after <input type="number" name="jarMinutes" min="5" max="600"> minutes of use</label><label class="line"><input type="checkbox" name="countVideo">Watching video counts as use</label></div>
+    <label class="pick"><input type="radio" name="trigger" value="interval">Timer<span class="quiet">A set time after the last break.</span></label>
+    <div class="sub" data-for="trigger=interval"><label class="line">Every <input type="number" name="intervalMinutes" min="5" max="1440"> minutes</label></div>
+    <label class="pick"><input type="radio" name="trigger" value="times">Fixed times<span class="quiet">Missed ones don't pile up.</span></label>
+    <div class="sub" data-for="trigger=times"><label class="line">At <input name="times" size="28" placeholder="09:00, 13:00, 19:00"></label></div>
+  </section>
+
+  <section data-cards>
+    <h2>How strict</h2>
+    <label class="pick"><input type="radio" name="strictness" value="gentle">Gentle<span class="quiet">A reminder in the corner. The screen is never locked.</span></label>
+    <label class="pick"><input type="radio" name="strictness" value="normal">Normal<span class="quiet">One minute of warning, then the screen locks until the cards are done. You can put it off once for 5 minutes. The emergency exit takes 5 seconds.</span></label>
+    <label class="pick"><input type="radio" name="strictness" value="strict">Strict<span class="quiet">30 seconds of warning and no putting it off. The emergency exit asks you to type a sentence.</span></label>
+    <p class="quiet">During games and fullscreen video it asks first. During calls and presentations it waits.</p>
+  </section>
+
+  <section data-cards>
+    <label class="line"><input type="checkbox" name="studyAhead">When few cards are due, add ones that are due soon</label>
+    <h2>Sound</h2>
+    <label class="line"><input type="checkbox" name="playSounds">Play sounds by themselves</label>
+    <p class="quiet">When off, a sound only plays when you click it or press R.</p>
+    <h2 style="margin-top:20px">Reading aloud</h2>
+    <label class="line">Voice <select name="voice"><option value="off">Off</option><option value="windows">Windows voice</option><option value="voicevox">VOICEVOX (Japanese)</option></select></label>
+    <div data-for="voice=windows"><label class="line">Language code <input name="voiceLanguage" size="8" placeholder="ja-JP"></label><p class="quiet">The voice for that language has to be installed in Windows.</p></div>
+    <div data-for="voice=voicevox">
+      <p class="quiet">VOICEVOX is a free program you install yourself, from voicevox.hiroshiba.jp. Open it, then load its voices here. Anyone who hears the recordings must be able to see the voice's credit.</p>
+      <label class="line">Engine file (optional) <input name="voicevoxPath" size="40" placeholder="…\vv-engine\run.exe"></label>
+      <p class="quiet">With the engine file filled in, Habit Trainer starts it when needed.</p>
+      <label class="line"><button type="button" id="loadvoices">Load voices</button> <select id="speaker" hidden></select> <span id="voicenote" class="quiet"></span></label>
+    </div>
+    <div id="rules" data-for="voice=windows|voicevox"></div>
+  </section>
+
+  <section>
+    <h2>Other</h2>
+    <label class="line"><input type="checkbox" id="startup">Start with Windows</label>
+    <label class="line"><input type="checkbox" name="taskbarWidget">Show what's next in the taskbar</label>
+    <label class="line"><input type="checkbox" name="pauseMedia">Pause music and video during a break</label>
+    <label class="line" data-cards><input type="checkbox" name="keepAnkiReady">Keep Anki ready in the background, so breaks open faster</label>
+    <details data-cards><summary>Long gaps</summary>
+      <p class="quiet">After months away, Anki can send a card more than a year into the future after one right answer. These limits hold that back. 0 turns a limit off.</p>
+      <label class="line">After a pause of 2 months or more, come back within <input type="number" name="comebackDays" min="0" max="3650"> days</label>
+      <label class="line">Never further away than <input type="number" name="maxGapDays" min="0" max="36500"> days</label>
+    </details>
+    <details><summary>More</summary>
+      <label class="line">Text size <input type="number" name="textSize" min="50" max="200" step="10"> %</label>
+      <label class="line" data-cards><input type="checkbox" name="fourButtons">Show all four answer buttons (Again, Hard, Good, Easy)</label>
+      <label class="line">Programs that count as games <input name="games" size="30" placeholder="game.exe, other.exe"></label>
+    </details>
+  </section>
+</form></main>
+<footer><span id="note" role="alert"></span><button id="cancel">Cancel</button><button id="save" class="main">Save</button></footer>
+<script src="setup.js"></script>
+</html>

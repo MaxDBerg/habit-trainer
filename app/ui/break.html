@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Habit Trainer</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { display: flex; flex-direction: column; }
+  header, footer { display: flex; align-items: center; gap: 12px; padding: 12px 20px; max-width: 1300px; width: 100%; margin: 0 auto; }
+  /* One full-width line per deck; the one being studied is taller and stronger. */
+  #decks { flex: 1; display: grid; gap: 6px; }
+  #decks div { position: relative; height: 20px; padding: 0 10px; border-radius: 5px; overflow: hidden; background: #dde2e6; color: var(--quiet); font-size: 12px; display: flex; align-items: center; justify-content: space-between; transition: height .25s, font-size .25s, background-color .25s; }
+  #decks i { position: absolute; inset: 0 auto 0 0; background: #c3d8ca; transition: width .3s, background-color .25s; }
+  #decks span { position: relative; font-variant-numeric: tabular-nums; }
+  #decks .active { height: 42px; padding: 0 14px; font-size: 17px; font-weight: 600; color: #1b1f24; background: #fff; border-radius: 7px; }
+  #decks .active::after { content: ""; position: absolute; inset: 0; border: 2px solid #3b8f5a; border-radius: 7px; }
+  #decks .active i { background: #a4d6b5; }
+  #decks .full { color: #235c39; }
+  @media (prefers-reduced-motion: reduce) { #decks div, #decks i { transition: none; } }
+  main { flex: 1; min-height: 0; width: 100%; max-width: 1300px; margin: 0 auto; padding: 0 20px; display: flex; }
+  iframe { flex: 1; border: 1px solid #d3d9de; border-radius: 8px; background: #fff; }
+  #msg { flex: 1; display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: center; text-align: center; font-size: 20px; }
+  footer { min-height: 78px; }
+  footer .side { flex: 1; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--quiet); }
+  footer .side:last-child { justify-content: flex-end; }
+  #bar { display: flex; gap: 10px; }
+  #bar button { min-width: 128px; }
+  #bar small { display: block; opacity: .75; }
+  #asked { width: 100%; max-width: 1300px; margin: 8px auto 0; padding: 0 20px; max-height: 32vh; overflow: auto; flex: none; }
+  .qa { background: #fff; border: 1px solid #d3d9de; border-radius: 8px; padding: 10px 14px; margin-bottom: 6px; text-align: left; font-size: 15px; }
+  .qa b { display: block; } .qa p { margin: 4px 0 0; white-space: pre-wrap; } .qa .where { color: var(--quiet); font-size: 13px; }
+  #msg .qa { width: min(760px, 100%); font-size: 16px; }
+  #msg .list { overflow: auto; max-height: 60vh; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .plain { border-color: transparent; background: none; color: var(--quiet); padding: 6px 8px; }
+  #leave, #ask { position: fixed; inset: 0; background: #1b1f2499; display: grid; place-items: center; }
+  #leave form, #ask form { background: #fff; border-radius: 8px; padding: 24px; width: min(440px, 92vw); }
+  #leave h2, #ask h2 { margin: 0 0 8px; font-size: 19px; }
+  #leave p { margin: 0 0 14px; color: var(--quiet); }
+  #leave input { font: inherit; width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 14px; }
+  #ask textarea { font: inherit; width: 100%; min-height: 96px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 14px; resize: vertical; }
+  #leave .row, #ask .row { display: flex; gap: 10px; justify-content: flex-end; }
+</style>
+<header><div id="decks"></div></header>
+<main>
+  <iframe id="card" title="Card" sandbox="allow-scripts" allow="autoplay" hidden></iframe>
+  <div id="msg" role="status">Getting your cards…</div>
+</main>
+<div id="asked" hidden></div>
+<footer>
+  <div class="side"><button id="exit" class="plain" hidden>Emergency exit</button></div>
+  <div id="bar"></div>
+  <div class="side"><span id="credit"></span><button id="askbtn" class="plain" hidden>Ask a question (Q)</button><button id="read" class="plain" hidden>Play sound (R)</button></div>
+</footer>
+<div id="leave" hidden>
+  <form>
+    <h2>Leave this break?</h2>
+    <p id="why"></p>
+    <input id="phrase" aria-label="Type the sentence" autocomplete="off" hidden>
+    <div class="row"><button type="button" id="stay" class="main">Keep going</button><button id="go" disabled>Leave</button></div>
+  </form>
+</div>
+<div id="ask" hidden>
+  <form>
+    <h2 id="asktitle">Your question about this card</h2>
+    <textarea id="question" aria-labelledby="asktitle"></textarea>
+    <div class="row"><button type="button" id="askno">Cancel (Esc)</button><button class="main">Save (Enter)</button></div>
+  </form>
+</div>
+<script src="leave.js"></script>
+<script src="break.js"></script>
+</html>
