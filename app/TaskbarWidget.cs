@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace HabitTrainer;
 
 /// <summary>One habit in the widget. Urgency: 0 = later, 1 = waiting, 2 = about to lock.</summary>
-public sealed record HabitView(string Name, string When, int Urgency, int Planned, int[] Days);
+public sealed record HabitView(string Name, string When, int Urgency, int Planned, int[] Days, bool Today = true);
 
 /// <summary>
 /// Next break, cards done today and the last ten days, drawn inside the main taskbar in the style of the Windows
@@ -89,7 +89,7 @@ public sealed class TaskbarWidget : NativeWindow, IDisposable
         var w = Measure(scale);
         var x = PickX(w, scale, tb.Width);
 
-        var sig = $"{Math.Round(fraction * 20)}|{label}|{string.Join(',', days)}|{string.Join(';', habits.Select(v => $"{HabitText(v)}{v.Urgency}{v.Planned}{string.Join(',', v.Days)}"))}|{hover}|{light}|{tb.Width}x{tb.Height}|{x}";
+        var sig = $"{Math.Round(fraction * 20)}|{label}|{string.Join(',', days)}|{string.Join(';', habits.Select(v => $"{HabitText(v)}{v.Urgency}{v.Planned}{v.Today}{string.Join(',', v.Days)}"))}|{hover}|{light}|{tb.Width}x{tb.Height}|{x}";
         if (sig != signature || buffer == null)
         {
             Render(w, h, scale, light);
@@ -139,7 +139,7 @@ public sealed class TaskbarWidget : NativeWindow, IDisposable
     string TodayText => $"{(days.Length > 0 ? days[^1] : 0)} today";
 
     static string HabitText(HabitView v) => $"{(v.Name.Length > 18 ? v.Name[..17].TrimEnd() + "…" : v.Name)}  {v.When}".TrimEnd();
-    static string HabitCount(HabitView v) => $"{v.Days[^1]}/{v.Planned}";
+    static string HabitCount(HabitView v) => v.Today || v.Days[^1] > 0 ? $"{v.Days[^1]}/{v.Planned}" : "–"; // not one of its days
 
     float HabitWidth(HabitView v, Font f, double scale) => Math.Max((float)(IconW * scale) + TextWidth(HabitText(v), f),
         (float)((v.Days.Length * (Square + SquareGap) + 6) * scale) + TextWidth(HabitCount(v), f));

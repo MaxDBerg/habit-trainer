@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <title>Habit Trainer</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="parts.css">
 <style>
   body { display: flex; flex-direction: column; }
   header, footer { display: flex; align-items: center; gap: 12px; padding: 12px 20px; max-width: 1300px; width: 100%; margin: 0 auto; }
@@ -12,26 +13,22 @@
   #steps { display: flex; gap: 4px; }
   #steps i { flex: 1; height: 14px; border-radius: 4px; background: #dde2e6; overflow: hidden; }
   #steps i b { display: block; height: 100%; width: 0; background: #3b8f5a; }
+  main:focus { outline: 0; }
   main { flex: 1; min-height: 0; width: calc(100% - 40px); max-width: 1260px; margin: 0 auto; background: #fff; border: 1px solid #d3d9de; border-radius: 8px; display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px; padding: 20px; overflow: auto; transition: background-color .2s; }
   main.hold { background: #a4d6b5; }
   #word { font-size: 40px; font-weight: 700; }
   #time { font-size: 190px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
   #text { font-size: 18px; max-width: 34em; white-space: pre-wrap; line-height: 1.5; margin: 0; }
   main.hold #text { color: #1b1f24; }
-  #fields { display: grid; gap: 14px; }
-  #fields label { display: grid; grid-template-columns: 9em 7em 11em; gap: 14px; align-items: center; font-size: 20px; text-align: right; }
-  #fields input { font: inherit; font-size: 26px; padding: 6px 10px; width: 100%; border: 1px solid var(--line); border-radius: 6px; text-align: center; }
-  #fields span { color: var(--quiet); font-size: 14px; text-align: left; }
-  #feel { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  #feel button { min-width: 48px; font-size: 18px; }
-  .ends { display: flex; justify-content: space-between; width: 100%; color: var(--quiet); font-size: 13px; }
+  main { place-content: safe center; grid-template-columns: minmax(0, 860px); padding: 28px; }
+  #need { color: #b3392b; text-align: center; min-height: 22px; padding: 6px 20px 0; }
   footer { min-height: 78px; }
   footer .side { flex: 1; display: flex; gap: 10px; align-items: center; font-size: 13px; }
   footer .side:last-child { justify-content: flex-end; }
   #bar { display: flex; gap: 10px; }
   #bar button { min-width: 140px; }
   .plain { border-color: transparent; background: none; color: var(--quiet); padding: 6px 8px; }
-  #hurts { border-color: #b3392b; color: #b3392b; background: #fff; }
+  #hurts:not(.plain) { border-color: #b3392b; color: #b3392b; background: #fff; }
   #leave { position: fixed; inset: 0; background: #1b1f2499; display: grid; place-items: center; }
   #leave form { background: #fff; border-radius: 8px; padding: 24px; width: min(440px, 92vw); }
   #leave h2 { margin: 0 0 8px; font-size: 19px; }
@@ -51,16 +48,16 @@
   .small footer #bar { flex: 1; }
   .small #bar button { min-width: 100px; padding: 6px 12px; }
   .small #hurts { padding: 6px 12px; }
-  .small #feel button { min-width: 40px; padding: 5px 8px; }
+  .small #need { display: none; }
 </style>
 <header><h1><b id="name"></b><span id="week"></span></h1><div id="steps" hidden></div></header>
-<main id="main">
+<main id="main" tabindex="-1">
   <div id="word" role="status"></div>
   <div id="time" hidden></div>
   <p id="text"></p>
-  <div id="fields" hidden></div>
-  <div id="feelbox" hidden><div id="feel"></div><div class="ends"><span>no pain</span><span>worst pain</span></div></div>
+  <div id="screen" class="screen"></div>
 </main>
+<div id="need" role="alert"></div>
 <footer>
   <div class="side"><button id="exit" class="plain" hidden>Emergency exit</button></div>
   <div id="bar"></div>
@@ -75,5 +72,6 @@
   </form>
 </div>
 <script src="leave.js"></script>
+<script src="parts.js"></script>
 <script src="habit.js"></script>
 </html>

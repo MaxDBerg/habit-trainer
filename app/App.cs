@@ -157,7 +157,7 @@ public sealed class App : ApplicationContext
     {
         var now = DateTime.Now;
         List<HabitEntry> log = [];
-        try { log = HabitLog.Load().Where(e => e.At > now.AddDays(-120)).OrderBy(e => e.At).ToList(); }
+        try { log = HabitLog.Load().Where(e => e.At > now.AddDays(-120) || e.Texts != null).OrderBy(e => e.At).ToList(); }
         catch (Exception e) { Log.Info("habit log: " + e.Message); }
         var due = clock.Fraction(now) >= 1;
         var tops = cfg.Decks.Select(d => d.Name.Split("::")[0]).Distinct().ToList();
@@ -174,8 +174,8 @@ public sealed class App : ApplicationContext
                 var next = h.Next(now);
                 return (JsonNode)new JsonObject
                 {
-                    ["name"] = h.Rule.Name, ["planned"] = h.Rule.Times.Count, ["now"] = next <= now,
-                    ["next"] = next is not { } t ? "Nothing planned" : t <= now ? "Now" : t.Date == now.Date ? $"Today {t:HH:mm}" : t.Date == now.Date.AddDays(1) ? $"Tomorrow {t:HH:mm}" : t.ToString("ddd HH:mm"),
+                    ["name"] = h.Rule.Name, ["screen"] = JsonSerializer.SerializeToNode(h.Rule.Screen, Settings.Json), ["planned"] = h.Rule.OnDay(now) ? h.Rule.Times.Count : 0, ["times"] = h.Rule.Times.Count, ["now"] = next <= now,
+                    ["next"] = next is not { } t ? "Nothing planned" : t <= now ? "Now" : t.Date == now.Date ? $"Today {t:HH:mm}" : t.Date == now.Date.AddDays(1) ? $"Tomorrow {t:HH:mm}" : t.ToString("ddd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
                     ["sessions"] = JsonSerializer.SerializeToNode(log.Where(e => e.Habit == h.Rule.Name), Settings.Json),
                 };
             }).ToArray()),
@@ -239,7 +239,7 @@ public sealed class App : ApplicationContext
             await Media.Resume(paused);
         });
         window.Show();
-        if (cfg.PauseMedia && h.Rule.Kind == "holds") paused = await Media.PauseAll();
+        if (cfg.PauseMedia && h.Rule.HasTimer) paused = await Media.PauseAll();
     }
 
     /// <summary>Have Anki running before it's needed: shortly after the start, and again when a break gets close.</summary>
@@ -402,8 +402,8 @@ public sealed class App : ApplicationContext
         widget?.Set(f, label, cards ? clock.State.LastDays(10, now) : [], habits.Where(h => h.Rule.On).Select(h =>
         {
             var next = h.Next(now);
-            return new HabitView(h.Rule.Name, next is not { } t ? "" : t <= now ? "now" : t.ToString("HH:mm"),
-                next <= now ? h.ShouldLock ? 2 : 1 : 0, h.Rule.Times.Count, h.LastDays(10, now));
+            return new HabitView(h.Rule.Name, next is not { } t ? "" : t <= now ? "now" : t.ToString(t.Date > now.Date.AddDays(1) ? "ddd" : "HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+                next <= now ? h.ShouldLock ? 2 : 1 : 0, h.Rule.Times.Count, h.LastDays(10, now), h.Rule.OnDay(now));
         }).ToList());
         var key = $"{Math.Round(f * 20)}";
         if (key != iconKey)

@@ -107,11 +107,10 @@ public sealed class Settings
         Habits = (Habits ?? []).Where(h => h.Name != "").DistinctBy(h => h.Name).ToList();
         foreach (var h in Habits)
         {
-            if (h.Kind is not ("holds" or "reps")) h.Kind = "reps";
-            h.Times = Tidy(h.Times); h.Exercises ??= []; h.Reminders ??= []; h.Measure ??= "";
+            h.Days = (h.Days ?? []).Where(d => d is >= 0 and <= 6).Distinct().Order().ToList();
+            h.Times = Tidy(h.Times); h.Reminders ??= [];
             (h.LastsHours, h.HoursBetween, h.LockAfter) = (Math.Clamp(h.LastsHours, 1, 23), Math.Clamp(h.HoursBetween, 0, 23), Math.Clamp(h.LockAfter, 0, 50));
-            h.SwitchSeconds = Math.Clamp(h.SwitchSeconds, 1, 600);
-            (h.Holds, h.HoldSeconds, h.RestSeconds) = (Math.Clamp(h.Holds, 1, 60), Math.Clamp(h.HoldSeconds, 1, 300), Math.Clamp(h.RestSeconds, 1, 600));
+            h.Clean();
         }
         Games ??= []; ReadAloud ??= [];
         return this;

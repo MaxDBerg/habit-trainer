@@ -1,0 +1,20 @@
+/* The parts of a habit's screen, on a grid of two columns. */
+.screen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 26px; width: 100%; max-width: 860px; text-align: left; align-items: start; }
+.part { min-width: 0; display: grid; gap: 7px; }
+.part.wide, .screen > .wide { grid-column: 1 / -1; }
+.part .label { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.part .hint { color: var(--quiet); font-size: 13px; }
+.part .hint:empty { display: none; }
+.part.text { font-size: 18px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.part input[type=text], .part input[type=number], .part textarea { font: inherit; font-size: 19px; padding: 8px 11px; width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; }
+.part textarea { min-height: 120px; resize: vertical; line-height: 1.45; display: block; }
+.part .num { display: flex; gap: 10px; align-items: center; } .part .num input[type=number] { width: 7em; font-size: 22px; text-align: center; }
+.part .num span { color: var(--quiet); }
+.part .scale { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 5px; }
+.part .scale button { padding: 9px 0; font-size: 17px; } .part .scale button[aria-pressed=true] { background: #1b1f24; color: #fff; border-color: #1b1f24; }
+.part .ends { display: flex; justify-content: space-between; gap: 10px; color: var(--quiet); font-size: 13px; }
+.part .warn { color: #b3392b; } .part .warn:empty { display: none; }
+.part .tick { display: flex; gap: 10px; align-items: center; font-size: 18px; padding: 3px 0; } .part .tick input { width: 20px; height: 20px; margin: 0; accent-color: #1b1f24; flex: none; }
+.part .clock { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .part .clock b { font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; } .part .clock span { flex: 1 1 9em; line-height: 1.4; }
+.part .clock button { min-width: 110px; }
+@media (max-width: 480px) { .screen { grid-template-columns: minmax(0, 1fr); } }

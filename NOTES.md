@@ -10,7 +10,7 @@
 | `Anki.cs` | Starts Anki, picks cards, saves answers, limits long gaps |
 | `LockWindow.cs`, `ui/leave.js` | The lock and the emergency exit, shared by all study and habit windows |
 | `BreakWindow.cs`, `ui/break.*` | The cards |
-| `Habits.cs`, `HabitWindow.cs`, `ui/habit.*` | Habits: when to remind, the hold timer, writing down reps |
+| `Habits.cs`, `HabitWindow.cs`, `ui/habit.*`, `ui/parts.*`, `ui/builder.js` | Habits: when to remind, their screens and timers |
 | `HomeWindow.cs`, `ui/home.*` | The overview: habits, calendars, decks, graphs. Opens from the widget and the tray icon |
 | `Installer.cs`, `Signal.cs` | Install, update, uninstall; a second start talks to the running copy |
 | `SetupWindow.cs`, `ui/setup.*` | The setup screen |
@@ -53,8 +53,12 @@
 
 ## Habits
 
+- `screen` is a list of parts in reading order on a two-column grid (`wide` = both columns); an empty list is just a Done button. `ui/parts.js` draws the parts, both on the habit's screen and in the builder (`ui/builder.js`).
+- A part's `key` is its name in `habits.json`: set from the first label and then kept, so changing a label keeps the history. Settings from before 1.1 (`kind` done/reps/holds) are converted in `HabitRule.Convert`, with the old names as keys.
+- `drafts.json` holds what is typed but not finished. After 12 hours only long texts come back: yesterday's numbers would be wrong today.
+- `days` limits a habit to weekdays (0 = Sunday, empty = every day). `pain` adds the "It hurts, stop" button.
 - Sessions have set times and stay open for `lastsHours`. Reminders come after 0, 10, 15 and 20 minutes, then every 3. After `lockAfter` reminders the next one locks. During a game it only reminds, during a call it waits.
-- After Start, the hold timer gives the screen back and becomes a small box in the corner, and paused media goes on. Closing the box early means it asks again after 5 minutes.
+- Starting a timer gives the screen back: it becomes a small box in the corner, and paused media goes on. When it ends, the box grows if there is still something to fill in, and the lock does not come back. Closing the box early means it asks again after 5 minutes.
 - `bothHands`: right, `switchSeconds`, left, `restSeconds`, and again.
 - One window at a time: cards and habits never lock on top of each other, and cards wait 5 minutes after a habit.
 - "It hurts, stop" and the emergency exit end the session without more reminders. Everything is in `habits.json`: done, hurts, skipped, missed. Sessions while the program is off are not logged.

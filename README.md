@@ -27,9 +27,11 @@ Install [Anki](https://apps.ankiweb.net), then in Anki: Tools > Add-ons > Get Ad
 
 ## Habits
 
-- **Timed holds** (a hold timer with rest, one hand or both) or **exercises** where you write down the reps.
+- **Anything you tick off:** read a book, do the dishes, clean the floor, go for a walk, on the days you choose.
+- **Your own screen for each habit:** start from a ready-made one or an empty one, and arrange text, questions, numbers, scales, checklists and timers on a grid. For example: which book, how many pages, and what you thought of it.
+- **Read it back:** numbers become graphs in the overview, and what you write becomes a list by date. Half-written answers are kept until you finish them.
 - Reminders come closer and closer, with your own texts. After a number you choose, the screen locks.
-- "It hurts, stop" always ends a session. This is a timer, not medical advice.
+- For exercises there is an optional "It hurts, stop" button that always ends the session. This is a timer, not medical advice.
 
 ## Anki cards
 

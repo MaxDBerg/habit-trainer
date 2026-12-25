@@ -19,7 +19,8 @@ public sealed class SetupWindow : Form
         BackColor = Color.FromArgb(0xec, 0xef, 0xf1);
         Icon = JarIcon.Draw(1, false);
         StartPosition = FormStartPosition.CenterScreen;
-        Size = new Size(820, 860);
+        var area = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        Size = new Size(Math.Min(1080, area.Width), Math.Min(900, area.Height));
         MinimumSize = new Size(480, 480);
         Load += async (_, _) =>
         {

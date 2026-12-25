@@ -43,8 +43,8 @@ function drawHabits() {
   for (const h of status.habits) {
     const done = {}, other = {}; for (const s of h.sessions) { const d = s.at.slice(0, 10); if (s.result === "done") done[d] = (done[d] ?? 0) + 1; else (other[d] ??= []).push(s.result); }
     const week = Array.from({ length: 7 }, (_, i) => done[plus(status.today, -i)] ?? 0).reduce((a, b) => a + b, 0);
-    boxes.push(habitBox(h.name, h.next, h.now, `${done[status.today] ?? 0} of ${h.planned} today, ${week} in the last 7 days`, "Start", () => send({ type: "habit", name: h.name }), null,
-      calendar(status.today, (d) => { const c = done[d] ?? 0; return !c ? 0 : c < h.planned ? 2 : 4; }, (d) => [`${done[d] ?? 0} of ${h.planned} done`, ...(other[d] ?? []).map((r) => ({ hurts: "stopped: it hurt", skipped: "left early", missed: "one missed" })[r] ?? r)].join("\n"))));
+    boxes.push(habitBox(h.name, h.next, h.now, `${h.planned || done[status.today] ? `${done[status.today] ?? 0} of ${h.times} today` : "Not today"}, ${week} in the last 7 days`, "Start", () => send({ type: "habit", name: h.name }), null,
+      calendar(status.today, (d) => { const c = done[d] ?? 0; return !c ? 0 : c < h.times ? 2 : 4; }, (d) => [`${done[d] ?? 0} done`, ...(other[d] ?? []).map((r) => ({ hurts: "stopped: it hurt", skipped: "left early", missed: "one missed" })[r] ?? r)].join("\n"))));
   }
   $("deckbox").hidden = $("cardcharts").hidden = !status.cards;
   if (!boxes.length) boxes.push(el("section", { className: "box" }, el("h2", { textContent: "Nothing set up yet" }), el("p", { className: "quiet", textContent: "Open Setup to add a habit or connect your Anki decks." })));
@@ -95,22 +95,43 @@ function drawCards() {
       columns(c.ahead.map((n, i) => ({ label: `${many(n, "card")}\n${i ? long(plus(c.today, i)) : "Today, including late ones"}`, tick: i === 0 ? "Today" : i % 3 === 0 && i < 13 ? short(plus(c.today, i)) : "", parts: [[n, RIGHT]] }))), ["Day", "Cards"], c.ahead.map((n, i) => [i ? short(plus(c.today, i)) : "Today", n])));
 }
 
-/** Everything written down in the sessions, one small graph per number. */
+/** Everything written down in the sessions: a small graph per number, and what was typed as a list by date. */
 function drawSessions() {
-  $("more").replaceChildren(...status.habits.map((h) => {
-    const done = h.sessions.filter((s) => s.result !== "missed"), keys = [...new Set(done.flatMap((s) => Object.keys(s.values)))].filter((k) => k !== "holds"), box = el("div", { className: "row small" });
-    for (const k of keys) {
-      const pts = done.filter((s) => k in s.values).slice(-60).map((s) => ({ t: new Date(s.at).getTime(), v: s.values[k], text: `${s.values[k]}\n${long(s.at.slice(0, 10))} ${s.at.slice(11, 16)}` })), what = k === "pain" ? "Pain (0-10)" : k;
-      box.append(frame(`${h.name}: ${what[0].toLowerCase() + what.slice(1)}`, `${short(iso(new Date(pts[0].t)))} to ${short(iso(new Date(pts.at(-1).t)))}`, null, line(pts, k === "pain" || /10\)$/.test(k) ? 10 : undefined), ["Session", what], [...pts].reverse().map((p) => [new Date(p.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), p.v])));
+  const clocked = (p) => p.type === "timer" && !p.minutes; // a countdown is always the same length
+  $("more").replaceChildren(...status.habits.filter((h) => h.screen.some((p) => p.type !== "text") || h.sessions.some((s) => s.texts)).map((h) => {
+    const done = h.sessions.filter((s) => s.result !== "missed"), box = el("div", { className: "row small" });
+    for (const p of h.screen.filter((p) => p.type === "number" || p.type === "scale" || clocked(p))) {
+      const what = p.label || "Timer", unit = clocked(p) ? "minutes" : p.unit, pts = done.filter((s) => p.key in s.values).slice(-60).map((s) => ({ t: new Date(s.at).getTime(), v: s.values[p.key], text: `${s.values[p.key]}${unit ? " " + unit : ""}\n${long(s.at.slice(0, 10))} ${s.at.slice(11, 16)}` }));
+      if (!pts.length) continue;
+      box.append(frame(`${h.name}: ${what}`, `${unit ? unit[0].toUpperCase() + unit.slice(1) + ", " : ""}${short(iso(new Date(pts[0].t)))} to ${short(iso(new Date(pts.at(-1).t)))}`, null, line(pts, p.type === "scale" || /10\)$/.test(what) ? 10 : undefined), ["Session", what], [...pts].reverse().map((q) => [new Date(q.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), q.v])));
     }
-    if (!keys.length) box.append(el("section", { className: "box" }, el("h2", { textContent: h.name }), el("p", { className: "quiet", textContent: "Graphs show up here after your first session." })));
+    const notes = done.filter((s) => s.texts).reverse(); if (notes.length) box.append(notesBox(h, notes));
+    if (!box.children.length) box.append(el("section", { className: "box" }, el("h2", { textContent: h.name }), el("p", { className: "quiet", textContent: "What you write down shows up here after your first session." })));
     return box;
   }));
+}
+const allNotes = new Set(); // habits whose whole list is open
+/** Newest first. Short answers and numbers on one line, long texts below. */
+function notesBox(h, notes) {
+  const FEW = 5, open = allNotes.has(h.name), part = (k) => h.screen.find((p) => p.key === k), longs = h.screen.filter((p) => p.type === "long").length;
+  const box = el("section", { className: "box notes" }, el("h2", { textContent: `${h.name}: what you wrote` }));
+  for (const s of open ? notes : notes.slice(0, FEW)) {
+    const day = s.at.slice(0, 10), facts = el("p", { className: "facts" }), texts = [];
+    const fact = (name, value) => facts.append(el("span", {}, el("i", { textContent: name + " " }), value));
+    const isLong = (k, v) => part(k) ? part(k).type === "long" : v.length > 60;
+    // in the order of the screen; answers to parts that are gone come last
+    const order = (o) => Object.entries(o).sort(([a], [b]) => (h.screen.findIndex((p) => p.key === a) + 1 || 99) - (h.screen.findIndex((p) => p.key === b) + 1 || 99));
+    for (const [k, v] of order(s.texts)) isLong(k, v) ? texts.push([part(k)?.label ?? k, v]) : fact(part(k)?.label ?? k, v.split("\n").join(", "));
+    for (const [k, v] of order(s.values)) { const p = part(k); if (p && !(p.type === "timer" && p.minutes) && p.type !== "holds") fact(p.label || "Timer", `${v}${p.type === "timer" ? " minutes" : p.unit ? " " + p.unit : ""}`); }
+    box.append(el("article", {}, el("h3", { textContent: date(day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", ...(day.slice(0, 4) === status.today.slice(0, 4) ? {} : { year: "numeric" }) }) }), ...(facts.children.length ? [facts] : []), ...texts.flatMap(([n, v]) => [...(longs > 1 ? [el("i", { textContent: n })] : []), el("p", { className: "long", textContent: v })])));
+  }
+  if (notes.length > FEW) box.append(el("button", { className: "link", textContent: open ? "Show fewer" : `Show all ${notes.length}`, onclick: () => { open ? allNotes.delete(h.name) : allNotes.add(h.name); drawSessions(); } }));
+  return box;
 }
 
 host.addEventListener("message", (e) => {
   const m = e.data;
-  if (m.kind === "status") { const s = JSON.stringify(m); if (s === before) return; const old = status && JSON.stringify(status.habits.map((h) => h.sessions)); before = s; status = m; $("date").textContent = long(m.today); drawHabits(); if (old !== JSON.stringify(m.habits.map((h) => h.sessions))) drawSessions(); }
+  if (m.kind === "status") { const s = JSON.stringify(m); if (s === before) return; const old = status && JSON.stringify(status.habits.map((h) => [h.name, h.screen, h.sessions])); before = s; status = m; $("date").textContent = long(m.today); drawHabits(); if (old !== JSON.stringify(m.habits.map((h) => [h.name, h.screen, h.sessions]))) drawSessions(); }
   else if (m.kind === "cards") { cards = m; drawHabits(); drawCards(); }
   $("tip").hidden = true;
 });

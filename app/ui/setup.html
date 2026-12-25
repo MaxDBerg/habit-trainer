@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <title>Habit Trainer setup</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="parts.css">
 <style>
   body { display: flex; flex-direction: column; }
   main { flex: 1; overflow: auto; padding: 24px; }
@@ -25,8 +26,29 @@
   #chosen div { display: grid; grid-template-columns: 1fr auto auto 44px; gap: 14px; align-items: center; padding: 5px 0; }
   #chosen b { font-weight: 600; }
   #chosen button { padding: 5px 10px; }
+  #add { display: flex; flex-wrap: wrap; gap: 8px; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 5px 0; } .days label { display: flex; gap: 6px; align-items: center; }
   .habit { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; }
   .habit textarea { font: inherit; width: 100%; min-height: 110px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .show { display: flex; align-items: center; gap: 12px; padding: 6px 0; } .show span { color: var(--quiet); font-size: 14px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .building > footer { display: none; }
+  #builder { position: fixed; inset: 0; background: #eceff1; display: flex; flex-direction: column; }
+  #builder .bar { display: flex; align-items: center; gap: 12px; padding: 14px 20px 8px; } #builder .bar h2 { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 14px; align-items: center; } #tools button { padding: 6px 11px; } #tools button::before { content: "+ "; color: var(--quiet); }
+  .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; padding: 0 20px 14px; }
+  #canvas { background: #fff; border: 1px solid #d3d9de; border-radius: 8px; padding: 14px; overflow: auto; max-width: none; gap: 8px; align-content: start; user-select: none; }
+  #props { overflow: auto; background: #fff; border: 1px solid #d3d9de; border-radius: 8px; padding: 14px; display: grid; gap: 11px; align-content: start; }
+  #props h3 { font-size: 15px; margin: 0; } #props .f { display: grid; gap: 4px; font-size: 14px; } #props .f input, #props .f select, #props textarea { width: 100%; font: inherit; font-size: 15px; } #props textarea { min-height: 96px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+  #props .c { display: flex; gap: 9px; align-items: center; font-size: 14px; } #props p { margin: 0; } #props button { padding: 6px 10px; font-size: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .two button[aria-pressed=true] { background: #1b1f24; color: #fff; border-color: #1b1f24; }
+  .card { position: relative; border: 1px dashed #c6ced5; border-radius: 6px; padding: 12px; cursor: grab; touch-action: none; min-width: 0; background: #fff; }
+  .card:hover { border-color: #1b1f24; } .card.on { border: 1px solid #1b1f24; box-shadow: 0 0 0 1px #1b1f24; }
+  .card.dragging { z-index: 2; opacity: .85; cursor: grabbing; box-shadow: 0 6px 18px #1b1f2440; }
+  .card.before::after, .card.after::after { content: ""; position: absolute; background: #4c8dda; border-radius: 2px; left: 0; right: 0; height: 4px; } .card.before::after { top: -7px; } .card.after::after { bottom: -7px; }
+  .card.side.before::after, .card.side.after::after { top: 0; bottom: 0; height: auto; width: 4px; } .card.side.before::after { left: -7px; right: auto; } .card.side.after::after { right: -7px; left: auto; }
+  .empty { padding: 40px 10px; text-align: center; }
+  #builder footer { display: flex; } #bnote { margin-right: auto; color: #b3392b; }
+  @media (max-width: 640px) { .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
   .problem { background: #fff; border: 1px solid #b3392b; border-radius: 6px; padding: 12px 14px; }
   details { margin-top: 12px; }
   summary { cursor: pointer; padding: 4px 0; }
@@ -42,9 +64,10 @@
 
   <section>
     <h2>Habits</h2>
-    <p class="quiet">Exercises, stretching, anything you keep forgetting. You are reminded at the set times, more and more often, until it's done.</p>
+    <p class="quiet">Anything you keep putting off. You are reminded at the set times, more and more often, until it's done.</p>
     <div id="habits"></div>
-    <button type="button" id="addholds">Add timed holds</button> <button type="button" id="addreps">Add an exercise with reps</button>
+    <p style="margin:14px 0 6px">Add a habit</p>
+    <div id="add"></div>
   </section>
 
   <section>
@@ -109,5 +132,13 @@
   </section>
 </form></main>
 <footer><span id="note" role="alert"></span><button id="cancel">Cancel</button><button id="save" class="main">Save</button></footer>
+<div id="builder" role="dialog" aria-modal="true" aria-labelledby="btitle" hidden>
+  <div class="bar"><h2 id="btitle"></h2><select id="ready" aria-label="Start over from a ready-made screen"></select></div>
+  <div id="tools" role="group" aria-label="Add a part"></div>
+  <div class="work"><div id="canvas" class="screen"></div><aside id="props" aria-label="Settings of the chosen part"></aside></div>
+  <footer><span id="bnote" role="alert"></span><button type="button" id="bcancel">Cancel</button><button type="button" id="buse" class="main">Use this screen</button></footer>
+</div>
+<script src="parts.js"></script>
+<script src="builder.js"></script>
 <script src="setup.js"></script>
 </html>

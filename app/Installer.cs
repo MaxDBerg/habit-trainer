@@ -10,6 +10,7 @@ static class Installer
 
     static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "HabitTrainer");
     static string Exe => Path.Combine(Folder, "HabitTrainer.exe");
+    static string Old => Exe + ".old";
     static string Shortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Name + ".lnk");
     static string Me => Environment.ProcessPath!;
     static bool IsInstalled => File.Exists(Exe);
@@ -28,6 +29,7 @@ static class Installer
         var quiet = args.Contains("--quiet");
         if (args.Contains("--uninstall")) { Uninstall(quiet); return true; }
         if (args.Contains("--install")) { Install(true, quiet); return true; }
+        if (IsInstalledCopy) Tidy();
         if (args.Length > 0 || !IsDownload || IsInstalledCopy) return false;
 
         if (IsInstalled)
@@ -93,14 +95,30 @@ static class Installer
         }
     }
 
-    /// <summary>The old version can take a moment to let go of its file.</summary>
+    /// <summary>
+    /// Windows can hold on to the old file for a while after the program closed: it can't be overwritten then, but it can be
+    /// moved aside. The first start of the new version removes it.
+    /// </summary>
     static void Copy()
     {
         for (var attempt = 1; ; attempt++)
         {
-            try { File.Copy(Me, Exe, true); return; }
-            catch (IOException) when (attempt < 40) { Thread.Sleep(250); }
+            try
+            {
+                if (IsInstalled) File.Move(Exe, Old, true);
+                try { File.Copy(Me, Exe, true); }
+                catch { if (File.Exists(Old)) File.Move(Old, Exe, true); throw; } // never leave them without a program
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < 40) { Thread.Sleep(250); }
         }
+    }
+
+    /// <summary>What an update moved aside. Still held: next time.</summary>
+    static void Tidy()
+    {
+        try { File.Delete(Old); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     static void StopRunning()
@@ -132,7 +150,7 @@ static class Installer
         if (!File.Exists(Exe)) return;
         if (!IsInstalledCopy) { Delete(Folder); return; }
         // A running exe can't delete itself: cmd does it a moment after we're gone. Only our own file, and the folder if it's empty then.
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c ping -n 4 127.0.0.1 >nul & del /q \"{Exe}\" & rmdir \"{Folder}\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c ping -n 4 127.0.0.1 >nul & del /q \"{Exe}\" \"{Old}\" & rmdir \"{Folder}\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
     }
 
     static void Delete(string folder)

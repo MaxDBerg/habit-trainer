@@ -56,7 +56,7 @@ Check("habit: 'it hurts' ends the nagging for this session", !hurt.Due(At("10:30
 hurt.Tick(At("19:00")); Check("habit: and the next one comes as usual", hurt.Due(At("19:00")));
 var early = Habit(new HabitEntry { Habit = "Holds", At = At("09:00"), Result = "done" }); early.Tick(At("09:30"));
 Check("habit: done a bit early is not missed", !early.Due(At("09:30")) && early.Tick(At("13:30")) == null);
-var fresh = new HabitClock(new HabitRule { Name = "n", Since = At("12:00") }, []); fresh.Tick(At("12:00"));
+var fresh = new HabitClock(new HabitRule { Name = "n", Times = ["09:30", "19:00"], Since = At("12:00") }, []); fresh.Tick(At("12:00"));
 Check("habit: a new one waits for its next time", !fresh.Due(At("12:00")) && fresh.Tick(At("19:00")) == null && fresh.Due(At("19:00")));
 var show = Habit(); show.Tick(At("08:00"));
 Check("habit next: morning, then waiting", show.Next(At("08:00")) == At("09:30") && show.Next(At("10:00")) <= At("10:00"));
@@ -67,7 +67,29 @@ Check("habit next: tomorrow after both", show.Next(At("19:11")) == At("09:30").A
 Check("habit next: later when the last one was late", late.Next(At("18:00")) == At("19:20"));
 Check("habit next: skipped by an early session", early.Next(At("09:31")) == At("19:00"));
 Check("habit next: hurts goes to the next time", Habit(new HabitEntry { Habit = "Holds", At = At("09:40"), Result = "hurts" }).Next(At("09:45")) == At("19:00"));
+// At() is one fixed day; the rule below only runs on the day after it
+var weekly = new HabitClock(new HabitRule { Name = "w", Times = ["11:00"], Days = [(int)At("11:00").AddDays(1).DayOfWeek] }, []);
+weekly.Tick(At("11:00")); Check("habit days: quiet on other days", !weekly.Due(At("11:00")) && weekly.Next(At("11:00")) == At("11:00").AddDays(1));
+weekly.Tick(At("11:00").AddDays(1)); Check("habit days: reminds on its day", weekly.Due(At("11:00").AddDays(1)));
+weekly.Ended(At("11:30").AddDays(1), true); Check("habit days: then a week later", weekly.Next(At("11:31").AddDays(1)) == At("11:00").AddDays(8));
 var off = new HabitClock(new HabitRule { Name = "x", On = false }, []); off.Tick(At("09:30")); Check("habit: off is off", !off.Due(At("09:30")));
+
+// screens
+Settings From(string habit) => System.Text.Json.JsonSerializer.Deserialize<Settings>($"{{\"habits\":[{habit}]}}", Settings.Json)!.Clean();
+string Parts(HabitRule r) => string.Join(" ", r.Screen!.Select(p => $"{p.Type}:{p.Key}"));
+var oldHolds = From("""{"name":"H","kind":"holds","times":["09:30"],"holds":7,"holdSeconds":12,"restSeconds":20,"bothHands":true,"switchSeconds":5,"measure":"Effort","note":"Easy."}""").Habits[0];
+Check("screen: holds from before 1.1", Parts(oldHolds) == "text: number:Effort holds:holds scale:pain" && oldHolds.Pain == true && oldHolds.HasTimer && oldHolds.Screen![2] is { Rounds: 7, HoldSeconds: 12, RestSeconds: 20, BothHands: true, SwitchSeconds: 5 });
+var oldReps = From("""{"name":"R","kind":"reps","times":["09:30"],"exercises":["Push-ups","Squats"],"holds":10}""").Habits[0];
+Check("screen: reps from before 1.1", Parts(oldReps) == "number:Push-ups number:Squats" && oldReps is { NeedAnswer: true, Pain: true, HasTimer: false });
+var again = System.Text.Json.JsonSerializer.Serialize(oldHolds, Settings.Json);
+Check("screen: converted once, old fields gone", !again.Contains("\"kind\"") && !again.Contains("\"measure\"") && Parts(From(again).Habits[0]) == Parts(oldHolds) && From(again).Habits[0].Pain == true);
+var made = From("""{"name":"B","screen":[{"type":"short","label":"Book?"},{"type":"short","label":"Book?"},{"type":"number","label":"Now pages","key":"Pages"},{"type":"timer"},{"type":"nonsense"},{"type":"holds","rounds":999}]}""").Habits[0];
+Check("screen: every answer has its own name, and keeps it", Parts(made) == "short:Book? short:Book? 2 number:Pages timer:timer holds:holds" && made.Screen![4].Rounds == 60 && made.Pain == false);
+Check("screen: none is fine", From("""{"name":"D","screen":[]}""").Habits[0].Screen!.Count == 0);
+if (File.Exists(HabitDrafts.PathOnDisk)) File.Delete(HabitDrafts.PathOnDisk);
+HabitDrafts.Set("B", new HabitEntry { Texts = new() { ["Book?"] = "half a sent" } }); HabitDrafts.Set("C", new HabitEntry());
+HabitDrafts.Set("C", null);
+Check("draft: kept until finished", HabitDrafts.Get("B")!.Texts!["Book?"] == "half a sent" && HabitDrafts.Get("C") == null);
 
 // every N minutes
 var every = Clock(new Settings { Trigger = "interval", IntervalMinutes = 90 }, "09:00");

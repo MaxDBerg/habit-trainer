@@ -85,17 +85,37 @@ function habits() {
       else { i.value = h[key]; i.oninput = () => { h[key] = i.value.trim(); }; }
       Object.assign(i, extra); type === "checkbox" ? l.append(i, label) : l.append(label, i); parent.append(l);
     };
-    line(box, "On", "on", "checkbox"); line(box, "Name", "name", "text", { size: 30 }); line(box, "Times", "times", "list", { size: 24, placeholder: "09:30, 19:00" });
-    if (h.kind === "holds") { line(box, "Holds", "holds", "number"); line(box, "Seconds per hold", "holdSeconds", "number"); line(box, "Seconds of rest", "restSeconds", "number"); line(box, "Right hand, then left hand", "bothHands", "checkbox"); line(box, "Seconds between the hands", "switchSeconds", "number"); line(box, "Write down before each session", "measure", "text", { size: 20, placeholder: "Weight (kg)" }); }
-    else line(box, "Exercises", "exercises", "list", { size: 34, placeholder: "Pull-ups, Dips" });
+    line(box, "On", "on", "checkbox"); line(box, "Name", "name", "text", { size: 30 }); line(box, "Times", "times", "list", { size: 24, placeholder: "18:00" });
+    // no days = every day; the last day can't be switched off
+    const days = document.createElement("div"); days.className = "days"; h.days ??= [];
+    for (const [n, d] of [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]]) {
+      const l = document.createElement("label"), i = document.createElement("input"); i.type = "checkbox"; i.checked = !h.days.length || h.days.includes(d); i.value = d;
+      i.onchange = () => { const on = [...days.querySelectorAll("input")].filter((x) => x.checked).map((x) => +x.value); if (!on.length) i.checked = true; else h.days = on.length === 7 ? [] : on; };
+      l.append(i, n); days.append(l);
+    }
+    box.append(days);
+    const show = document.createElement("div"), what = document.createElement("span"), design = document.createElement("button"); show.className = "show"; design.type = "button"; design.textContent = "Change the screen";
+    const tell = () => { what.textContent = h.screen.length ? h.screen.map((p) => p.type === "text" ? "text" : p.label || PARTS[p.type].name).join(", ") : "Just a Done button"; }; tell();
+    design.onclick = () => builder.open(h, (now) => { Object.assign(h, now); tell(); });
+    show.append(design, what); box.append(show);
     const d = document.createElement("details"), t = document.createElement("summary"); t.textContent = "Reminders and limits"; d.append(t);
     line(d, "Reminder texts, one per line. Each reminder uses the next one.", "reminders", "lines");
-    line(d, "Lock the screen after this many reminders (0 = never)", "lockAfter", "number", { min: 0 }); line(d, "Counts as missed after (hours)", "lastsHours", "number"); line(d, "Shortest pause between sessions (hours)", "hoursBetween", "number"); line(d, "Note on the screen", "note", "text", { size: 44 });
+    line(d, "Lock the screen after this many reminders (0 = never)", "lockAfter", "number", { min: 0 }); line(d, "Counts as missed after (hours)", "lastsHours", "number"); line(d, "Shortest pause between sessions (hours)", "hoursBetween", "number");
     const x = document.createElement("button"); x.type = "button"; x.textContent = "Remove"; x.onclick = () => { s.habits = s.habits.filter((y) => y !== h); habits(); };
     d.append(x); box.append(d); return box;
   }));
 }
-const addHabit = (kind) => { const d = new Date(), since = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); s.habits.push({ name: "", since, on: true, kind, times: ["09:30", "19:00"], lastsHours: 4, hoursBetween: 6, measure: "Weight (kg)", holds: 10, holdSeconds: 10, restSeconds: 50, bothHands: false, switchSeconds: 10, exercises: [], note: "", reminders: [], lockAfter: 4 }); habits(); };
+/** Common habits to start from. Everything can be changed afterwards. */
+const COMMON = [
+  ["Read a book", { times: ["21:00"] }, "Reading"], ["Do the dishes", { times: ["19:00"] }], ["Clean the floor", { times: ["11:00"], days: [6] }], ["Go for a walk", { times: ["17:30"] }, "Timer"], ["Write a journal", { times: ["21:30"] }, "Journal"],
+  ["Exercise with reps", { name: "", hoursBetween: 2 }, "Exercise with reps"], ["Timed holds", { name: "", hoursBetween: 2 }, "Timed holds"], ["Something else", { name: "" }],
+];
+function addHabit(name, own, ready = "Just a Done button") {
+  const d = new Date(), since = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19); // starts at its next time, not at once
+  s.habits.push({ name, since, on: true, times: ["18:00"], days: [], lastsHours: 4, hoursBetween: 1, pain: false, needAnswer: false, reminders: [], lockAfter: 4, ...structuredClone(own), ...READY[ready]() });
+  habits(); const box = $("habits").lastChild; box.scrollIntoView({ block: "nearest" }); box.querySelectorAll("input")[1].focus();
+}
+$("add").append(...COMMON.map(([name, own, ready]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.onclick = () => s && addHabit(name, own, ready); return b; }));
 
 function rules() {
   const box = $("rules");
@@ -152,8 +172,6 @@ host.addEventListener("message", (e) => {
 
 f.addEventListener("change", (e) => { if (e.target.name) reveal(); });
 $("loadvoices").onclick = () => { $("loadvoices").disabled = true; $("voicenote").textContent = "Loading…"; send({ type: "voices", settings: read() }); };
-$("addholds").onclick = () => addHabit("holds");
-$("addreps").onclick = () => addHabit("reps");
 $("cancel").onclick = () => send({ type: "cancel" });
 $("save").onclick = () => {
   if (!s) return;
@@ -161,10 +179,11 @@ $("save").onclick = () => {
   const bad = s.times.filter((t) => !/^([01]?\d|2[0-3]):[0-5]\d$/.test(t));
   const wrong = !s.decks.length && !s.habits.length ? "Add a habit or choose an Anki deck."
     : s.habits.some((h) => !h.name) ? "Give everything under Habits a name."
-    : s.habits.some((h) => h.on && (!h.times.length || h.times.some((t) => !/^([01]?\d|2[0-3]):[0-5]\d$/.test(t)))) ? "Write the times like 09:30, 19:00."
+    : s.habits.some((h) => h.on && (!h.times.length || h.times.some((t) => !/^([01]?\d|2[0-3]):[0-5]\d$/.test(t)))) ? "Write the times like 08:00, 18:00."
     : s.decks.length && s.trigger === "times" && (!s.times.length || bad.length) ? "Write the times like 09:00, 13:00."
     : s.decks.length && s.voice === "voicevox" && !s.voicevoxCredit ? "Load the VOICEVOX voices and choose one." : "";
   $("note").textContent = wrong;
   if (!wrong) send({ type: "save", settings: s, startup: $("startup").checked });
 };
+builder.init();
 send({ type: "ready" });
